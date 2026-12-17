@@ -9,13 +9,19 @@ target=(flow-mcp --project="$project" --zone="$zone" --tunnel-through-iap --ssh-
 ssh_vm=(gcloud compute ssh "${target[@]}")
 digest=$(shasum -a 256 "$binary")
 digest=${digest%% *}
-remote=$("${ssh_vm[@]}" --command='mktemp -d /tmp/flow-mcp-release.XXXXXXXX' -- -T)
-[[ $remote =~ ^/tmp/flow-mcp-release\.[A-Za-z0-9]{8}$ ]] || exit 1
+release_id=$(openssl rand -hex 16)
+[[ $release_id =~ ^[0-9a-f]{32}$ ]] || { printf 'Could not generate a release ID.\n' >&2; exit 1; }
+remote="/tmp/flow-mcp-release.$release_id"
+
+# gcloud can write first-login messages to stdout alongside remote output.
+printf 'Creating a private staging directory on the VM.\n'
+"${ssh_vm[@]}" --command="mkdir -m 0700 -- $remote" -- -T
 cleanup() {
   "${ssh_vm[@]}" --command="rm -rf -- $remote" -- -T >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
+printf 'Uploading the binary over IAP.\n'
 gcloud compute scp "$binary" "flow-mcp:$remote/flow-mcp" "${target[@]:1}"
 "${ssh_vm[@]}" --command="sudo -n bash -s -- $remote $digest" -- -T <<'REMOTE'
 set -euo pipefail
