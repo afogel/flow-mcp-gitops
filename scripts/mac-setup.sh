@@ -99,11 +99,7 @@ apply_reviewed_plan() {
   local prompt=$2
   local approval
   terraform -chdir="$stack" show -json "$work/$stack.tfplan" |
-    python3 -c 'import json,sys
-plan = json.load(sys.stdin)
-for resource in plan.get("resource_changes", []):
-    if "delete" in resource["change"]["actions"]:
-        sys.exit("Plan would delete or replace " + resource["address"] + ". Review state before applying.")'
+    python3 scripts/check-setup-plan.py "$stack"
   read -r -p "$prompt Type apply to proceed: " approval
   [[ $approval == apply ]] || { printf 'Stopped before applying the plan.\n' >&2; exit 1; }
   terraform -chdir="$stack" apply "$work/$stack.tfplan"

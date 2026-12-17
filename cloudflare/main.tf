@@ -81,6 +81,10 @@ resource "cloudflare_worker" "flow" {
 }
 
 resource "cloudflare_worker_version" "flow" {
+  lifecycle {
+    create_before_destroy = true
+  }
+
   account_id         = var.account_id
   worker_id          = cloudflare_worker.flow.id
   compatibility_date = "2026-12-17"
@@ -116,6 +120,10 @@ resource "cloudflare_worker_version" "flow" {
 }
 
 resource "cloudflare_workers_deployment" "flow" {
+  lifecycle {
+    create_before_destroy = true
+  }
+
   account_id  = var.account_id
   script_name = cloudflare_worker.flow.name
   strategy    = "percentage"
