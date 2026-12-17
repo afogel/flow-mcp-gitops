@@ -28,14 +28,14 @@ Use `google.subject=assertion.sub,attribute.repository_id=assertion.repository_i
 
 Enable [OS Login](https://cloud.google.com/compute/docs/oslogin/set-up-oslogin) on the Flow MCP VM after verifying that your operator account has OS Login and IAP access. Enabling OS Login replaces SSH keys managed through VM metadata, so keep an existing operator session open and test a separate Mac SSH connection. The deployment service account can administer this VM to install the binary. It needs no access to the MCP bearer in Secret Manager, Cloudflare credentials, or keys for other VMs.
 
-Set these variables in the GitHub environment:
+Set these secrets and variable in the `flow-mcp-production` GitHub environment (using secrets keeps GCP identifiers masked in public workflow logs):
 
-| Variable | Value |
-| --- | --- |
-| `FLOW_GCP_WIF_PROVIDER` | Full workload identity provider resource name |
-| `FLOW_GCP_DEPLOYER` | Deployment service account email |
-| `FLOW_SECRETS_PROJECT` | Project holding the deployment configuration secret |
-| `FLOW_CONFIG_VERSION` | Numeric version of the deployment configuration secret |
+| Name | Type | Value |
+| --- | --- | --- |
+| `FLOW_GCP_WIF_PROVIDER` | Secret | Full workload identity provider resource name |
+| `FLOW_GCP_DEPLOYER` | Secret | Deployment service account email |
+| `FLOW_SECRETS_PROJECT` | Secret | Project holding the deployment configuration secret |
+| `FLOW_CONFIG_VERSION` | Variable | Numeric version of the deployment configuration secret |
 
 ## Release an update
 

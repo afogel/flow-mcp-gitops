@@ -67,13 +67,13 @@ jobs:
         run: sha256sum --check SHA256SUMS
       - uses: google-github-actions/auth@v3
         with:
-          workload_identity_provider: ${{ vars.FLOW_GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.FLOW_GCP_DEPLOYER }}
-          project_id: ${{ vars.FLOW_SECRETS_PROJECT }}
+          workload_identity_provider: ${{ secrets.FLOW_GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.FLOW_GCP_DEPLOYER }}
+          project_id: ${{ secrets.FLOW_SECRETS_PROJECT }}
       - uses: google-github-actions/setup-gcloud@v3
       - name: Install and check the binary through IAP
         shell: bash
         env:
-          FLOW_SECRETS_PROJECT: ${{ vars.FLOW_SECRETS_PROJECT }}
+          FLOW_SECRETS_PROJECT: ${{ secrets.FLOW_SECRETS_PROJECT }}
           FLOW_CONFIG_VERSION: ${{ vars.FLOW_CONFIG_VERSION }}
         run: bash scripts/with-deployment-config.sh "$FLOW_CONFIG_VERSION" bash vm/deploy-binary.sh release/flow-mcp
