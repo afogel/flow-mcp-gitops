@@ -79,9 +79,12 @@ if ! gcloud storage buckets describe "$bucket" --project="$FLOW_GCP_PROJECT" >/d
   gcloud storage buckets create "$bucket" --project="$FLOW_GCP_PROJECT" \
     --location="${FLOW_GCP_ZONE%-*}" --uniform-bucket-level-access --public-access-prevention
 fi
-project_number=$(gcloud projects describe "$FLOW_GCP_PROJECT" --format='value(projectNumber)')
-gcloud storage buckets describe "$bucket" --project="$FLOW_GCP_PROJECT" --format=json |
-  python3 -c 'import json,sys; b=json.load(sys.stdin); n=b.get("projectNumber", b.get("project_number")); sys.exit(0 if str(n)==sys.argv[1] else "State bucket ownership could not be verified.")' "$project_number"
+# Listing buckets by project verifies ownership independently of bucket metadata formatting.
+project_buckets=$(gcloud storage buckets list --project="$FLOW_GCP_PROJECT" --format='value(name)')
+if ! grep -Fxq -- "${bucket#gs://}" <<< "$project_buckets"; then
+  printf 'State bucket is not listed in the deployment project.\n' >&2
+  exit 1
+fi
 gcloud storage buckets update "$bucket" --project="$FLOW_GCP_PROJECT" \
   --versioning --uniform-bucket-level-access --public-access-prevention
 
