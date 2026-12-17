@@ -153,7 +153,11 @@ def verify_initialize(response, label):
 
 def verify():
     host = os.environ["TF_VAR_worker_hostname"]
-    access = {"X-Flow-Access": secret_value(ACCESS_SECRET)}
+    access_token = json.loads(secret_value(ACCESS_SECRET))
+    access = {
+        "CF-Access-Client-Id": access_token["cf-access-client-id"],
+        "CF-Access-Client-Secret": access_token["cf-access-client-secret"],
+    }
     mcp = {"Authorization": "Bearer " + secret_value(MCP_SECRET)}
     for label, headers, authorized in (
         ("No credentials", {}, False),

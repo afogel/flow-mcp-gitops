@@ -44,7 +44,7 @@ Use Google Secret Manager for the three deployment secrets. Terraform creates th
 | --- | --- |
 | `flow-mcp-http-token` | The MCP bearer token |
 | `flow-mcp-cloudflare-connector-token` | The token for the private tunnel connector |
-| `flow-mcp-cloudflare-access-header` | The JSON value for the Antigravity `X-Flow-Access` network secret |
+| `flow-mcp-cloudflare-access-header` | The JSON object containing both Cloudflare Access service-token values |
 
 In an authenticated operator terminal, run this in a Bash session opened with `bash scripts/with-deployment-config.sh 1 bash`. Replace the example secret ID with the chosen row from the table:
 
@@ -86,15 +86,16 @@ This stages the files without restarting either service. On the VM, activate the
 
 ## Antigravity and credentials
 
-Set project-scoped `FLOW_MCP_URL` to the Cloudflare stack’s `mcp_url` output after publication. Remove the four `FLOW_MCP_IAP_*` variables from that project. Use hostname-scoped project Network Secrets for both headers:
+Set project-scoped `FLOW_MCP_URL` to the Cloudflare stack’s `mcp_url` output after publication. Remove the four `FLOW_MCP_IAP_*` variables from that project. Use hostname-scoped project Network Secrets for all three headers:
 
 | Header | Format |
 | --- | --- |
-| `X-Flow-Access` | JSON object with `cf-access-client-id` and `cf-access-client-secret` |
+| `CF-Access-Client-Id` | The `cf-access-client-id` field from the Access secret |
+| `CF-Access-Client-Secret` | The `cf-access-client-secret` field from the Access secret |
 | `Authorization` | `Bearer ` followed by the Flow MCP token |
 
-The HTTPS client must allow the network proxy to inject both headers. Remove any old shell copy of the bearer after verifying the new configuration. Start a fresh Antigravity Remote session and list Flow projects before using write tools.
+The HTTPS client must allow the network proxy to inject all three headers. Remove any old shell copy of the bearer after verifying the new configuration. Start a fresh Antigravity Remote session and list Flow projects before using write tools.
 
-Keep bearer tokens, Cloudflare credentials, Terraform state, saved plans, and the Chrome profile out of Git. Enter the Access header and current MCP bearer into Antigravity Network Secrets through its credential panel. Restrict VM state and credentials to their service users as configured by the installers. To disable remote access, turn off the Worker subdomain. Revoke its dedicated Access token if it is exposed.
+Keep bearer tokens, Cloudflare credentials, Terraform state, saved plans, and the Chrome profile out of Git. Enter the two Access values and current MCP bearer into Antigravity Network Secrets through its credential panel. Restrict VM state and credentials to their service users as configured by the installers. To disable remote access, turn off the Worker subdomain. Revoke its dedicated Access token if it is exposed.
 
 Resizes keep the persistent disk and both enabled systemd services. A replacement with a fresh disk needs connector setup and a fresh Flow sign-in. VM boot disk snapshots must be protected as credential-bearing data.

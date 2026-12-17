@@ -64,11 +64,10 @@ resource "cloudflare_zero_trust_access_policy" "agent" {
 }
 
 resource "cloudflare_zero_trust_access_application" "flow" {
-  account_id                      = var.account_id
-  name                            = "Flow MCP"
-  domain                          = local.hostname
-  type                            = "self_hosted"
-  read_service_tokens_from_header = "X-Flow-Access"
+  account_id = var.account_id
+  name       = "Flow MCP"
+  domain     = local.hostname
+  type       = "self_hosted"
 
   policies = [{
     id         = cloudflare_zero_trust_access_policy.agent.id

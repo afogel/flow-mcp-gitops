@@ -55,39 +55,53 @@ A successful run ends by printing `FLOW_MCP_URL=https://…/mcp` after three cre
 
 In the target Antigravity project's **Settings → Environment**, set `FLOW_MCP_URL` to the exact URL printed by setup. Remove the four `FLOW_MCP_IAP_*` entries. If Antigravity has a network allowlist, allow the exact Worker hostname on HTTPS.
 
-Add both **Network Secrets** scoped to that exact hostname. A network secret that injects a header is different from a shell environment variable.
+Add three **Network Secrets** scoped to that exact hostname. A network secret that injects a header is different from a shell environment variable.
 
 | Header | Value |
 | --- | --- |
-| `X-Flow-Access` | The JSON copied by the first command below |
-| `Authorization` | The full `Bearer …` value copied by the second command below |
+| `CF-Access-Client-Id` | The Access client ID |
+| `CF-Access-Client-Secret` | The Access client secret |
+| `Authorization` | `Bearer ` followed by the MCP token |
 
-On your Mac, run this first and paste the clipboard into the `X-Flow-Access` credential field. Enter the same GCP project ID you used during setup.
+On your Mac, define the clipboard helper. Enter the same GCP project ID you used during setup.
 
 ```bash
 printf 'GCP project ID: '
 IFS= read -r FLOW_PROJECT
 copy_flow_secret() (
+  set +x
   set -euo pipefail
   secret=$1
-  shift
+  mode=$2
+  shift 2
   version=$(gcloud secrets versions list "$secret" --project="$FLOW_PROJECT" \
     --filter='state=ENABLED' --sort-by='~createTime' --limit=1 --format='value(name)')
   version=${version##*/}
   test -n "$version"
   value=$(gcloud secrets versions access "$version" --secret="$secret" --project="$FLOW_PROJECT")
-  printf '%s%s' "${1:-}" "$value" | pbcopy
+  case "$mode" in
+    json) printf '%s' "$value" | python3 -c 'import json, sys; sys.stdout.write(json.load(sys.stdin)[sys.argv[1]])' "$1" ;;
+    raw) printf '%s%s' "${1:-}" "$value" ;;
+    *) exit 2 ;;
+  esac | pbcopy
 )
-copy_flow_secret flow-mcp-cloudflare-access-header
 ```
 
-Then copy and paste the full Authorization header. If the UI asks for a **Bearer token** and adds the prefix itself, omit the `'Bearer '` argument.
+Run each command separately, pasting into the matching header field before copying the next value.
 
 ```bash
-copy_flow_secret flow-mcp-http-token 'Bearer '
+copy_flow_secret flow-mcp-cloudflare-access-header json cf-access-client-id
 ```
 
-Save both secrets, then clear the clipboard.
+```bash
+copy_flow_secret flow-mcp-cloudflare-access-header json cf-access-client-secret
+```
+
+```bash
+copy_flow_secret flow-mcp-http-token raw 'Bearer '
+```
+
+If the UI adds the Bearer prefix itself, omit the `'Bearer '` argument. Save all three secrets, then clear the clipboard.
 
 ```bash
 printf '' | pbcopy

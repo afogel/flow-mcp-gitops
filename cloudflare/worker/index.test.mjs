@@ -53,7 +53,8 @@ test("gateway requires Access, forwards the bearer unchanged, and preserves stre
   assert.equal((await worker.fetch(request("/mcp", { "Cf-Access-Jwt-Assertion": jwt() }), env)).status, 403);
   const response = await worker.fetch(request("/mcp", {
     "Cf-Access-Jwt-Assertion": jwt(),
-    "X-Flow-Access": "never forwarded",
+    "CF-Access-Client-Id": "never forwarded",
+    "CF-Access-Client-Secret": "never forwarded",
     Authorization: "Bearer test-bearer",
     "Mcp-Session-Id": "test-session",
   }), env);
@@ -66,5 +67,6 @@ test("gateway requires Access, forwards the bearer unchanged, and preserves stre
   const { headers } = calls[1].options;
   assert.equal(headers.get("Mcp-Session-Id"), "test-session");
   assert.equal(headers.get("Cf-Access-Jwt-Assertion"), null);
-  assert.equal(headers.get("X-Flow-Access"), null);
+  assert.equal(headers.get("CF-Access-Client-Id"), null);
+  assert.equal(headers.get("CF-Access-Client-Secret"), null);
 });
