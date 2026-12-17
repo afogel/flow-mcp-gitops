@@ -98,10 +98,14 @@ apply_reviewed_plan() {
   local stack=$1
   local prompt=$2
   local approval
-  terraform -chdir="$stack" show -json "$work/$stack.tfplan" |
-    python3 scripts/check-setup-plan.py "$stack"
+  local guard_result
+  guard_result=$(terraform -chdir="$stack" show -json "$work/$stack.tfplan" |
+    python3 scripts/check-setup-plan.py "$stack")
   read -r -p "$prompt Type apply to proceed: " approval
   [[ $approval == apply ]] || { printf 'Stopped before applying the plan.\n' >&2; exit 1; }
+  if [[ $guard_result == check-routes ]]; then
+    python3 scripts/cloudflare-setup.py check-routes
+  fi
   terraform -chdir="$stack" apply "$work/$stack.tfplan"
 }
 

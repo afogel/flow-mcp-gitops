@@ -116,9 +116,13 @@ def disable():
         os.environ["CLOUDFLARE_API_TOKEN"] = getpass.getpass("Cloudflare account API token: ")
     path = "workers/scripts/flow-mcp/subdomain"
     cloudflare_request(path, body={"enabled": False, "previews_enabled": False})
-    state = cloudflare_request(path)
+    check_routes()
+
+
+def check_routes():
+    state = cloudflare_request("workers/scripts/flow-mcp/subdomain")
     if state.get("enabled") is not False or state.get("previews_enabled") is not False:
-        raise RuntimeError("Cloudflare did not confirm both routes are disabled.")
+        raise RuntimeError("Cloudflare did not confirm both routes are disabled. Disable the production and preview routes before continuing.")
     print("Cloudflare confirmed production and preview routes are disabled.")
 
 
@@ -194,7 +198,7 @@ def verify():
 
 if __name__ == "__main__":
     try:
-        {"stage": stage, "verify": verify, "disable": disable}[sys.argv[1]]()
+        {"stage": stage, "verify": verify, "disable": disable, "check-routes": check_routes}[sys.argv[1]]()
     except (KeyError, IndexError, OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
         if isinstance(error, RuntimeError):
             sys.exit(str(error))
