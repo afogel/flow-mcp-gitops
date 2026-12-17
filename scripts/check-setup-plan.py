@@ -9,7 +9,9 @@ WORKER_ROLLOUT = {"cloudflare_worker_version.flow", "cloudflare_workers_deployme
 
 def check_plan(plan, stack):
     changes = plan.get("resource_changes", [])
-    staged_rollout = stack == "cloudflare" and plan.get("variables", {}).get("publish", {}).get("value") is False
+    publish = plan.get("variables", {}).get("publish", {}).get("value")
+    # Terraform records command-line variable input as a string in the JSON plan.
+    staged_rollout = stack == "cloudflare" and (publish is False or publish == "false")
     needs_route_check = False
     for resource in changes:
         actions = resource["change"]["actions"]
