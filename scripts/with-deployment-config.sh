@@ -38,6 +38,10 @@ try:
 except (KeyError, TypeError, ValueError):
     sys.exit("Invalid deployment configuration in Secret Manager.")
 
+if os.environ.get("GITHUB_ACTIONS") == "true":
+    for value in (project, zone, subnet, account, hostname):
+        print(f"::add-mask::{value}", flush=True)
+
 environment = dict(os.environ, **{
     "FLOW_GCP_PROJECT": project,
     "FLOW_GCP_ZONE": zone,
