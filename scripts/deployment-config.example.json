@@ -1,0 +1,7 @@
+{
+  "project_id": "example-cloud-project",
+  "zone": "us-central1-a",
+  "subnet_cidr": "10.42.0.0/24",
+  "cloudflare_account_id": "00000000000000000000000000000000",
+  "worker_hostname": "flow-mcp.example.com"
+}

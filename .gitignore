@@ -1,0 +1,16 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!*.tfvars.example
+*.auto.tfvars.json
+crash.log
+.env*
+*.pem
+*.key
+*.token
+node_modules/
+
+# Deployment values
+/deployment-config.json

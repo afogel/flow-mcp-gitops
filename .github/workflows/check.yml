@@ -1,0 +1,24 @@
+name: Check GitOps configuration
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Validate Terraform without cloud credentials
+        run: |
+          for stack in gcp cloudflare; do
+            terraform -chdir="$stack" init -backend=false -input=false
+            terraform -chdir="$stack" validate
+          done
+      - name: Check VM scripts and Worker
+        run: |
+          for script in vm/*.sh scripts/*.sh; do bash -n "$script"; done
+          node --test cloudflare/worker/index.test.mjs
