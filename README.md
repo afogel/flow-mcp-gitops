@@ -30,7 +30,7 @@ Use `gcloud secrets versions add` if the configuration secret already exists. St
 
 Use a private, versioned and access-controlled Terraform backend. Bootstrap the backend separately and configure it before applying the import plan. Keep backend credentials out of configuration.
 
-Use Google application default credentials for Terraform. Set `machine_type` to the live VM size before planning if it differs from the default. Review the import plan for unexpected changes. The VM protection flags deliberately retain the boot disk and prevent accidental deletion. Preserve the existing VM and disk. The boot disk and login profile contain live account state.
+Use Google application default credentials for Terraform. The desired machine type is `e2-small` in `gcp/main.tf`. Review changes there and apply the GCP Terraform plan to resize. Expect a brief stop and start. Review the import plan for unexpected changes. The VM protection flags deliberately retain the boot disk and prevent accidental deletion. Preserve the existing VM and disk. The boot disk and login profile contain live account state.
 
 ```sh
 terraform -chdir=gcp init

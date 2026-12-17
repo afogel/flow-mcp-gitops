@@ -45,7 +45,7 @@ The API token is for setup only. The script prompts for it without echoing. The 
 bash scripts/mac-setup.sh
 ```
 
-Enter your GCP project ID when prompted. Setup discovers the existing VM's zone, subnet, and machine type. It stores the deployment identifiers in Secret Manager and uses a private, versioned GCS bucket for Terraform state. It imports the existing resources and stores the existing Flow MCP bearer in Secret Manager. The tunnel connector and Flow MCP receive their credentials over IAP SSH and start automatically on boot.
+Enter your GCP project ID when prompted. Setup discovers the existing VM's zone and subnet and plans against the machine type in `gcp/main.tf`. It stores the deployment identifiers in Secret Manager and uses a private, versioned GCS bucket for Terraform state. It imports the existing resources and stores the existing Flow MCP bearer in Secret Manager. The tunnel connector and Flow MCP receive their credentials over IAP SSH and start automatically on boot.
 
 Type `apply` only after reading each plan. The script permits replacing only the Worker version and deployment during staging, after checking directly with Cloudflare that both routes are disabled, and with the new resources created first. It rejects all other deletes and replacements. Expect a brief service restart and a firewall change to IAP SSH only. On the Cloudflare plans, confirm the single VPC service targets `127.0.0.1:8765`, the Access app uses the dedicated service token, and preview URLs are off. The script enables the production hostname after staging Access and disables both the production and preview routes through the Cloudflare API if the endpoint tests fail, then checks Cloudflare’s reported route state.
 
