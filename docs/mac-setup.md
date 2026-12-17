@@ -47,7 +47,7 @@ bash scripts/mac-setup.sh
 
 Enter your GCP project ID when prompted. Setup discovers the existing VM's zone, subnet, and machine type. It stores the deployment identifiers in Secret Manager and uses a private, versioned GCS bucket for Terraform state. It imports the existing resources and stores the existing Flow MCP bearer in Secret Manager. The tunnel connector and Flow MCP receive their credentials over IAP SSH and start automatically on boot.
 
-Type `apply` only after reading each plan. The script rejects plans that delete or replace a resource. Expect a brief service restart and a firewall change to IAP SSH only. On the Cloudflare plans, confirm the single VPC service targets `127.0.0.1:8765`, the Access app uses the dedicated service token, and preview URLs are off. The script enables the production hostname after staging Access and attempts to disable it automatically if the endpoint tests fail.
+Type `apply` only after reading each plan. The script rejects plans that delete or replace a resource. Expect a brief service restart and a firewall change to IAP SSH only. On the Cloudflare plans, confirm the single VPC service targets `127.0.0.1:8765`, the Access app uses the dedicated service token, and preview URLs are off. The script enables the production hostname after staging Access and disables both the production and preview routes through the Cloudflare API if the endpoint tests fail, then checks Cloudflare’s reported route state.
 
 A successful run ends by printing `FLOW_MCP_URL=https://…/mcp` after three credential rejection tests and one successful authenticated MCP handshake. Keep the hostname in Antigravity when you reboot or resize the same VM. A stopped VM cannot serve requests. Rebuilds that replace the boot disk need a fresh Flow sign-in.
 
@@ -118,4 +118,11 @@ gcloud compute ssh flow-mcp --project="$FLOW_PROJECT" --zone=us-central1-a \
   --tunnel-through-iap -- -N -L 127.0.0.1:18765:127.0.0.1:8765
 ```
 
-In another Terminal window, `curl -i http://127.0.0.1:18765/mcp` should return HTTP 403 without the bearer. If you need to disable remote access immediately, disable the `workers.dev` route for the **flow-mcp** Worker in **Workers & Pages → flow-mcp → Settings → Domains & Routes**. If setup stops on an error, correct the error before rerunning the same command. Re-running the setup stages the production route as disabled while you review the plans.
+In another Terminal window, `curl -i http://127.0.0.1:18765/mcp` should return HTTP 403 without the bearer. If you need to disable remote access immediately, disable the `workers.dev` route for the **flow-mcp** Worker in **Workers & Pages → flow-mcp → Settings → Domains & Routes**. You can also disable both routes from the repository root:
+
+```bash
+FLOW_SECRETS_PROJECT="$FLOW_PROJECT" bash scripts/with-deployment-config.sh 1 \
+  python3 scripts/cloudflare-setup.py disable
+```
+
+The command prompts for the Cloudflare setup token. Replace `1` with the deployment configuration version if you have added a new version. If setup stops on an error, correct the error before rerunning the same command. Re-running the setup stages the production route as disabled while you review the plans.

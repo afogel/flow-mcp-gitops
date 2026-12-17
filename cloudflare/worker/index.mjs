@@ -55,7 +55,7 @@ export default {
 
     const access = request.headers.get("Cf-Access-Jwt-Assertion");
     if (!await verifyAccess(access, env.ACCESS_ISSUER, env.ACCESS_AUDIENCE).catch(() => false)) {
-      return new Response("Forbidden", { status: 403 });
+      return new Response("Forbidden", { status: 403, headers: { "X-Flow-MCP-Denial": "worker-jwt" } });
     }
 
     const headers = new Headers();
@@ -74,6 +74,10 @@ export default {
     }
     const responseHeaders = new Headers(upstream.headers);
     responseHeaders.set("Cache-Control", "no-store");
+    responseHeaders.delete("X-Flow-MCP-Denial");
+    if (upstream.status === 401 || upstream.status === 403) {
+      responseHeaders.set("X-Flow-MCP-Denial", "origin");
+    }
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
   },
 };

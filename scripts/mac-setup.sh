@@ -194,14 +194,10 @@ apply_reviewed_plan cloudflare 'Review enabling the dedicated workers.dev hostna
 
 if ! python3 scripts/cloudflare-setup.py verify; then
   printf 'Verification failed. Disabling the Worker hostname.\n' >&2
-  terraform -chdir=cloudflare plan -var=publish=false \
-    -target=cloudflare_workers_script_subdomain.flow -out="$work/disable.tfplan"
-  terraform -chdir=cloudflare show -json "$work/disable.tfplan" |
-    python3 -c 'import json,sys
-updates = [r for r in json.load(sys.stdin).get("resource_changes", []) if r["change"]["actions"] not in (["no-op"], ["read"])]
-if not all(r["address"] == "cloudflare_workers_script_subdomain.flow" and r["change"]["actions"] == ["update"] and r["change"]["after"]["enabled"] is False for r in updates):
-    sys.exit("Rollback plan is unexpected. Disable the Worker hostname in Cloudflare now.")'
-  terraform -chdir=cloudflare apply "$work/disable.tfplan"
+  if ! python3 scripts/cloudflare-setup.py disable; then
+    printf 'Cloudflare could not confirm rollback. Disable the flow-mcp workers.dev and preview routes in the dashboard now.\n' >&2
+    exit 1
+  fi
   printf 'The Worker hostname was disabled. Antigravity settings were not changed.\n' >&2
   exit 1
 fi

@@ -1,5 +1,6 @@
 """Stage Cloudflare credentials and verify the protected Flow MCP endpoint."""
 
+import getpass
 import http.client
 import json
 import os
@@ -110,6 +111,28 @@ def stage():
     }))
 
 
+def disable():
+    if not os.environ.get("CLOUDFLARE_API_TOKEN"):
+        os.environ["CLOUDFLARE_API_TOKEN"] = getpass.getpass("Cloudflare account API token: ")
+    path = "workers/scripts/flow-mcp/subdomain"
+    cloudflare_request(path, body={"enabled": False, "previews_enabled": False})
+    state = cloudflare_request(path)
+    if state.get("enabled") is not False or state.get("previews_enabled") is not False:
+        raise RuntimeError("Cloudflare did not confirm both routes are disabled.")
+    print("Cloudflare confirmed production and preview routes are disabled.")
+
+
+def denial_source(response):
+    stage = response.getheader("X-Flow-MCP-Denial")
+    if stage == "worker-jwt":
+        return "Worker rejected the Cloudflare Access JWT"
+    if stage == "origin":
+        return "Flow MCP origin rejected the request"
+    if response.getheader("Cf-Access-Aud"):
+        return "Cloudflare Access rejected the request before it reached the Worker"
+    return "no denial source reported"
+
+
 def check_request(label, hostname, authentication, authorized):
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
         "protocolVersion": "2025-03-26",
@@ -119,6 +142,7 @@ def check_request(label, hostname, authentication, authorized):
     headers = {
         "Content-Type": "application/json",
         "Accept": "application/json, text/event-stream",
+        "User-Agent": "flow-mcp-deployment-check/1.0",
         **authentication,
     }
     connection = http.client.HTTPSConnection(hostname, timeout=25)
@@ -130,9 +154,9 @@ def check_request(label, hostname, authentication, authorized):
                 raise RuntimeError(f"{label}: expected denial, got HTTP {response.status}.")
         else:
             if response.status != 200:
-                raise RuntimeError(f"{label}: expected HTTP 200, got {response.status}.")
+                raise RuntimeError(f"{label}: expected HTTP 200, got {response.status} ({denial_source(response)}).")
             verify_initialize(response, label)
-        print(f"{label}: passed")
+        print(f"{label}: passed" if authorized else f"{label}: passed ({denial_source(response)})")
     finally:
         connection.close()
 
@@ -170,7 +194,7 @@ def verify():
 
 if __name__ == "__main__":
     try:
-        {"stage": stage, "verify": verify}[sys.argv[1]]()
+        {"stage": stage, "verify": verify, "disable": disable}[sys.argv[1]]()
     except (KeyError, IndexError, OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
         if isinstance(error, RuntimeError):
             sys.exit(str(error))
