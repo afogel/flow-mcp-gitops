@@ -1,5 +1,6 @@
 terraform {
   required_version = ">= 1.8, < 2.0"
+  backend "gcs" {}
   required_providers {
     cloudflare = {
       source  = "cloudflare/cloudflare"

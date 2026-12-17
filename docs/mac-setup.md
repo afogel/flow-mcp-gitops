@@ -1,0 +1,107 @@
+# One-time Mac setup for Flow MCP
+
+Use this runbook for the existing `flow-mcp` VM, its signed-in Chrome profile, and the `flow-mcp-private` tunnel you created. Run the commands in Mac Terminal with your usual Google Cloud login. Keep the Mac awake until setup finishes.
+
+## 1. Install tools and open the repo
+
+With Homebrew installed, run:
+
+```bash
+brew install gh python
+brew install hashicorp/tap/terraform
+gcloud version
+gh auth status --hostname github.com || gh auth login --hostname github.com --git-protocol https --web
+mkdir -p "$HOME/src"
+cd "$HOME/src"
+if [ -d flow-mcp-gitops/.git ]; then
+  git -C flow-mcp-gitops pull --ff-only
+else
+  gh repo clone afogel/flow-mcp-gitops
+fi
+cd flow-mcp-gitops
+```
+
+If `gcloud version` fails, install the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install) and run `gcloud auth login`. Setup uses the operator's Google Application Default Credentials for Terraform and opens browser sign-in if they are missing.
+
+## 2. Prepare Cloudflare
+
+In the Cloudflare account where you created `flow-mcp-private`, find the account ID, your Workers subdomain, and your Zero Trust team name. If your team URL is `https://example.cloudflareaccess.com`, enter `example` at the team prompt. The Worker hostname has the form `flow-mcp.<account-subdomain>.workers.dev`.
+
+Create an [account-scoped Cloudflare API token](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/) for setup. In the permissions picker, select the permissions for this one account.
+
+| Account permission | Access |
+| --- | --- |
+| Workers Scripts | Edit |
+| Cloudflare Tunnel | Edit |
+| Access: Apps and Policies | Edit |
+| Access: Service Tokens | Edit |
+| Connectivity Directory Admin | Edit, or the admin permission if presented as a single choice |
+
+The API token is for setup only. The script prompts for it without echoing. The separate Access service token that Antigravity uses has a 30-day lifetime.
+
+## 3. Run the setup
+
+```bash
+bash scripts/mac-setup.sh
+```
+
+Enter your GCP project ID when prompted. Setup discovers the existing VM's zone, subnet, and machine type. It stores the deployment identifiers in Secret Manager and uses a private, versioned GCS bucket for Terraform state. It imports the existing resources and stores the existing Flow MCP bearer in Secret Manager. The tunnel connector and Flow MCP receive their credentials over IAP SSH and start automatically on boot.
+
+Type `apply` only after reading each plan. The script rejects plans that delete or replace a resource. Expect a brief service restart and a firewall change to IAP SSH only. On the Cloudflare plans, confirm the single VPC service targets `127.0.0.1:8765`, the Access app uses the dedicated service token, and preview URLs are off. The script enables the production hostname after staging Access and attempts to disable it automatically if the endpoint tests fail.
+
+A successful run ends by printing `FLOW_MCP_URL=https://…/mcp` after three credential rejection tests and one successful authenticated MCP handshake. Keep the hostname in Antigravity when you reboot or resize the same VM. A stopped VM cannot serve requests. Rebuilds that replace the boot disk need a fresh Flow sign-in.
+
+## 4. Connect Antigravity Remote
+
+In the target Antigravity project's **Settings → Environment**, set `FLOW_MCP_URL` to the exact URL printed by setup. Remove the four `FLOW_MCP_IAP_*` entries. If Antigravity has a network allowlist, allow the exact Worker hostname on HTTPS.
+
+Add both **Network Secrets** scoped to that exact hostname. A network secret that injects a header is different from a shell environment variable.
+
+| Header | Value |
+| --- | --- |
+| `X-Flow-Access` | The JSON copied by the first command below |
+| `Authorization` | The full `Bearer …` value copied by the second command below |
+
+On your Mac, run this first and paste the clipboard into the `X-Flow-Access` credential field. Enter the same GCP project ID you used during setup.
+
+```bash
+printf 'GCP project ID: '
+IFS= read -r FLOW_PROJECT
+copy_flow_secret() (
+  set -euo pipefail
+  secret=$1
+  shift
+  version=$(gcloud secrets versions list "$secret" --project="$FLOW_PROJECT" \
+    --filter='state=ENABLED' --sort-by='~createTime' --limit=1 --format='value(name)')
+  version=${version##*/}
+  test -n "$version"
+  value=$(gcloud secrets versions access "$version" --secret="$secret" --project="$FLOW_PROJECT")
+  printf '%s%s' "${1:-}" "$value" | pbcopy
+)
+copy_flow_secret flow-mcp-cloudflare-access-header
+```
+
+Then copy and paste the full Authorization header. If the UI asks for a **Bearer token** and adds the prefix itself, omit the `'Bearer '` argument.
+
+```bash
+copy_flow_secret flow-mcp-http-token 'Bearer '
+```
+
+Save both secrets, then clear the clipboard.
+
+```bash
+printf '' | pbcopy
+```
+
+Start a fresh Antigravity Remote session and ask it to check Flow status and list projects. The HTTPS client should accept an unset shell `FLOW_MCP_HTTP_TOKEN` so the network proxy can inject `Authorization`. If your existing `flow_client.py` stops before making a request when that variable is empty, update its HTTPS path to send the request without setting `Authorization` itself. Remove any old shell copy of the bearer after confirming the network-secret setup works.
+
+## Local recovery over IAP
+
+For local access after setup, forward through SSH over IAP. Use the project ID you entered above.
+
+```bash
+gcloud compute ssh flow-mcp --project="$FLOW_PROJECT" --zone=us-central1-a \
+  --tunnel-through-iap -- -N -L 127.0.0.1:18765:127.0.0.1:8765
+```
+
+In another Terminal window, `curl -i http://127.0.0.1:18765/mcp` should return HTTP 403 without the bearer. If you need to disable remote access immediately, disable the `workers.dev` route for the **flow-mcp** Worker in **Workers & Pages → flow-mcp → Settings → Domains & Routes**. If setup stops on an error, correct the error before rerunning the same command. Re-running the setup stages the production route as disabled while you review the plans.

@@ -17,7 +17,7 @@ esac
 project=${FLOW_GCP_PROJECT:?Set via the deployment configuration loader}
 zone=${FLOW_GCP_ZONE:?Set via the deployment configuration loader}
 payload=$(gcloud secrets versions access "$version" --secret="$secret_id" --project="$project")
-if [[ ! $payload =~ ^[A-Za-z0-9_+/=-]{24,4096}$ ]]; then
+if [[ ! $payload =~ ^[A-Za-z0-9_+/=-]+$ || ${#payload} -lt 24 || ${#payload} -gt 4096 ]]; then
   printf 'Expected a single token. The VM file was not changed.\n' >&2
   exit 1
 fi

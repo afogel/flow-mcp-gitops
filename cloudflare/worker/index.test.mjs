@@ -62,7 +62,7 @@ test("gateway requires Access, forwards the bearer unchanged, and preserves stre
   assert.equal(response.headers.get("Cache-Control"), "no-store");
   assert.equal(await response.text(), "data: test\n\n");
   assert.equal(calls.length, 2);
-  assert.equal(calls[1].url, "http://localhost:8765/mcp");
+  assert.equal(calls[1].url, "http://127.0.0.1:8765/mcp");
   const { headers } = calls[1].options;
   assert.equal(headers.get("Mcp-Session-Id"), "test-session");
   assert.equal(headers.get("Cf-Access-Jwt-Assertion"), null);

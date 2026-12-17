@@ -42,7 +42,7 @@ After=network-online.target
 DynamicUser=yes
 NoNewPrivileges=yes
 LoadCredential=tunnel-token:/etc/flow-mcp-tunnel/token
-ExecStart=/usr/bin/cloudflared tunnel --no-autoupdate run --token-file %d/tunnel-token
+ExecStart=/usr/bin/cloudflared tunnel --protocol quic --no-autoupdate run --token-file %d/tunnel-token
 Restart=always
 RestartSec=5s
 

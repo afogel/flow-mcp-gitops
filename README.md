@@ -3,6 +3,8 @@
 Infrastructure for the separate Flow MCP Worker and its private GCE origin.
 Adventure Arcade is outside this configuration.
 
+For the existing VM and tunnel, follow the [one-time Mac runbook](docs/mac-setup.md).
+
 ## What is managed
 
 - `gcp/` adopts the existing VM, network, subnet, and IAP firewall and defines the Secret Manager containers.
