@@ -148,11 +148,10 @@ if [[ -z $mcp_version ]]; then
 fi
 mcp_version=$(secret_version flow-mcp-http-token "$FLOW_GCP_PROJECT")
 
-read -r -p 'Cloudflare Zero Trust team name: ' TF_VAR_access_team
 read -r -s -p 'Cloudflare account API token: ' CLOUDFLARE_API_TOKEN
 printf '\n'
 test -n "$CLOUDFLARE_API_TOKEN"
-export TF_VAR_access_team CLOUDFLARE_API_TOKEN
+export CLOUDFLARE_API_TOKEN
 cloudflare_metadata=$(python3 scripts/cloudflare-setup.py stage)
 metadata() {
   printf '%s' "$cloudflare_metadata" |

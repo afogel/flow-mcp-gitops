@@ -128,8 +128,10 @@ def check_routes():
 
 def denial_source(response):
     stage = response.getheader("X-Flow-MCP-Denial")
-    if stage == "worker-jwt":
-        return "Worker rejected the Cloudflare Access JWT"
+    if stage == "access-context-missing":
+        return "Worker received no authenticated Cloudflare Access context"
+    if stage == "access-audience":
+        return "Worker received an unexpected Cloudflare Access audience"
     if stage == "origin":
         return "Flow MCP origin rejected the request"
     if response.getheader("Cf-Access-Aud"):
@@ -137,7 +139,7 @@ def denial_source(response):
     return "no denial source reported"
 
 
-def check_request(label, hostname, authentication, authorized):
+def check_request(label, hostname, authentication, authorized, require_origin_denial=False):
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
         "protocolVersion": "2025-03-26",
         "capabilities": {},
@@ -156,6 +158,8 @@ def check_request(label, hostname, authentication, authorized):
         if not authorized:
             if response.status not in {302, 401, 403}:
                 raise RuntimeError(f"{label}: expected denial, got HTTP {response.status}.")
+            if require_origin_denial and response.getheader("X-Flow-MCP-Denial") != "origin":
+                raise RuntimeError(f"{label}: expected Flow MCP to reject a missing bearer ({denial_source(response)}).")
         else:
             if response.status != 200:
                 raise RuntimeError(f"{label}: expected HTTP 200, got {response.status} ({denial_source(response)}).")
@@ -193,7 +197,7 @@ def verify():
         ("MCP bearer only", mcp, False),
         ("Both credentials and MCP handshake", access | mcp, True),
     ):
-        check_request(label, host, headers, authorized)
+        check_request(label, host, headers, authorized, require_origin_denial=(headers == access))
 
 
 if __name__ == "__main__":

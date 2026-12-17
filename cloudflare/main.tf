@@ -13,14 +13,6 @@ variable "account_id" { type = string }
 variable "worker_hostname" { type = string }
 variable "tunnel_id" { type = string }
 variable "access_service_token_id" { type = string }
-variable "access_team" {
-  description = "The team name in your Cloudflare Access issuer hostname."
-  type        = string
-  validation {
-    condition     = can(regex("^[a-z0-9][a-z0-9-]*$", var.access_team))
-    error_message = "Enter the team name only."
-  }
-}
 variable "publish" {
   description = "Enable production workers.dev after reviewing the Access policy."
   type        = bool
@@ -100,11 +92,6 @@ resource "cloudflare_worker_version" "flow" {
       type       = "vpc_service"
       name       = "FLOW_ORIGIN"
       service_id = cloudflare_connectivity_directory_service.flow.service_id
-    },
-    {
-      type = "plain_text"
-      name = "ACCESS_ISSUER"
-      text = "https://${var.access_team}.cloudflareaccess.com"
     },
     {
       type = "plain_text"

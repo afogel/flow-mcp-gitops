@@ -25,7 +25,7 @@ If `gcloud version` fails, install the [Google Cloud CLI](https://cloud.google.c
 
 ## 2. Prepare Cloudflare
 
-In the Cloudflare account where you created `flow-mcp-private`, find the account ID, your Workers subdomain, and your Zero Trust team name. If your team URL is `https://example.cloudflareaccess.com`, enter `example` at the team prompt. The Worker hostname has the form `flow-mcp.<account-subdomain>.workers.dev`.
+In the Cloudflare account where you created `flow-mcp-private`, find the account ID, your Workers subdomain, and use that same account for the setup API token. The Worker hostname has the form `flow-mcp.<account-subdomain>.workers.dev`.
 
 Create an [account-scoped Cloudflare API token](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/) for setup. In the permissions picker, select the permissions for this one account.
 
@@ -49,7 +49,7 @@ Enter your GCP project ID when prompted. Setup discovers the existing VM's zone,
 
 Type `apply` only after reading each plan. The script permits replacing only the Worker version and deployment during staging, after checking directly with Cloudflare that both routes are disabled, and with the new resources created first. It rejects all other deletes and replacements. Expect a brief service restart and a firewall change to IAP SSH only. On the Cloudflare plans, confirm the single VPC service targets `127.0.0.1:8765`, the Access app uses the dedicated service token, and preview URLs are off. The script enables the production hostname after staging Access and disables both the production and preview routes through the Cloudflare API if the endpoint tests fail, then checks Cloudflare’s reported route state.
 
-A successful run ends by printing `FLOW_MCP_URL=https://…/mcp` after three credential rejection tests and one successful authenticated MCP handshake. Keep the hostname in Antigravity when you reboot or resize the same VM. A stopped VM cannot serve requests. Rebuilds that replace the boot disk need a fresh Flow sign-in.
+A successful run ends by printing `FLOW_MCP_URL=https://…/mcp` after three credential rejection tests and one successful authenticated MCP handshake. The Access-only request must reach Flow MCP and be rejected there for the missing bearer. Keep the hostname in Antigravity when you reboot or resize the same VM. A stopped VM cannot serve requests. Rebuilds that replace the boot disk need a fresh Flow sign-in.
 
 ## 4. Connect Antigravity Remote
 
