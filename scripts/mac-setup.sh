@@ -111,9 +111,6 @@ apply_reviewed_plan() {
 
 vm_args=(--project="$FLOW_GCP_PROJECT" --zone="$FLOW_GCP_ZONE")
 ssh_vm=(gcloud compute ssh flow-mcp "${vm_args[@]}" --tunnel-through-iap --quiet)
-export TF_VAR_machine_type
-TF_VAR_machine_type=$(gcloud compute instances describe flow-mcp "${vm_args[@]}" \
-  --format='value(machineType.basename())')
 state=$(gcloud compute instances describe flow-mcp "${vm_args[@]}" --format='value(status)')
 case "$state" in
   RUNNING) ;;

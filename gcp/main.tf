@@ -11,7 +11,7 @@ terraform {
 
 variable "machine_type" {
   type    = string
-  default = "e2-micro"
+  default = "e2-small"
   validation {
     condition     = contains(["e2-micro", "e2-small", "e2-medium", "e2-standard-2"], var.machine_type)
     error_message = "Choose one of the E2 sizes used by this deployment."
