@@ -1,0 +1,79 @@
+name: Deploy Flow MCP
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flow-mcp-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build the pinned commit from the fork's main branch
+        shell: bash
+        run: |
+          read -r sha < deploy/flow-mcp.sha
+          [[ $sha =~ ^[0-9a-f]{40}$ ]]
+          git clone --branch main --single-branch https://github.com/afogel/flow-mcp.git source
+          git -C source merge-base --is-ancestor "$sha" HEAD
+          git -C source checkout --detach "$sha"
+          cd source
+          rustup update stable --no-self-update
+          export RUSTUP_TOOLCHAIN=stable
+          npm ci
+          cargo xtask contracts
+          cargo build --release --locked
+          mkdir ../release
+          install -m 0755 target/release/flow-mcp ../release/flow-mcp
+          cd ../release
+          sha256sum flow-mcp > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flow-mcp-linux-amd64
+          path: release/
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: flow-mcp-production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: flow-mcp-linux-amd64
+          path: release
+      - name: Verify package
+        working-directory: release
+        run: sha256sum --check SHA256SUMS
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.FLOW_GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.FLOW_GCP_DEPLOYER }}
+          project_id: ${{ vars.FLOW_SECRETS_PROJECT }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Install and check the binary through IAP
+        shell: bash
+        env:
+          FLOW_SECRETS_PROJECT: ${{ vars.FLOW_SECRETS_PROJECT }}
+          FLOW_CONFIG_VERSION: ${{ vars.FLOW_CONFIG_VERSION }}
+        run: bash scripts/with-deployment-config.sh "$FLOW_CONFIG_VERSION" bash vm/deploy-binary.sh release/flow-mcp

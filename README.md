@@ -4,6 +4,7 @@ Infrastructure for the separate Flow MCP Worker and its private GCE origin.
 Adventure Arcade is outside this configuration.
 
 For the existing VM and tunnel, follow the [one-time Mac runbook](docs/mac-setup.md).
+For binary updates, use the [GitOps deployment workflow](docs/binary-deploy.md).
 
 ## What is managed
 
